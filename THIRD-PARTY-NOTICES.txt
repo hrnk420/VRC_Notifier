@@ -1,0 +1,12 @@
+THIRD-PARTY SOFTWARE NOTICES AND INFORMATION
+
+This software incorporates components from the following open-source projects:
+
+1. OVRSharp (MIT License)
+   https://github.com/OVRTools/OVRSharp
+
+2. QRCoder (MIT License)
+   https://github.com/codebude/QRCoder
+
+3. ZXing Android Embedded (Apache License 2.0)
+   https://github.com/journeyapps/zxing-android-embedded
