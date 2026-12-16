@@ -16,6 +16,7 @@ public partial class MainWindow : Window
 {
     private readonly AppSettings _settings;
     private readonly HttpReceiverService _receiver = new();
+    private readonly IosAncsReceiverService _iosReceiver = new();
     private readonly XSOverlayNotifier _xsNotifier = new();
     private readonly SteamVROverlayNotifier _steamVrNotifier = new();
     private readonly FilterService _filter = new();
@@ -49,6 +50,10 @@ public partial class MainWindow : Window
         _receiver.LogMessage += msg => Dispatcher.Invoke(() => AddLog(msg));
         _receiver.NotificationReceived += payload => _ = HandleNotificationAsync(payload);
         _receiver.Start(_settings.ListenPort, _settings.AuthToken, _settings.EncryptionKey);
+
+        _iosReceiver.LogMessage += msg => Dispatcher.Invoke(() => AddLog(msg));
+        _iosReceiver.NotificationReceived += payload => _ = HandleNotificationAsync(payload);
+        _iosReceiver.Start();
     }
 
     private async Task HandleNotificationAsync(NotificationPayload payload)
@@ -192,6 +197,7 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _receiver.Dispose();
+        _iosReceiver.Dispose();
         _xsNotifier.Dispose();
         _steamVrNotifier.Dispose();
         base.OnClosed(e);

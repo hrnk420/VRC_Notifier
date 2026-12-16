@@ -15,3 +15,7 @@ local.properties
 *.aab
 .idea/
 *.iml
+
+# Release artifacts
+Release_*/
+*.zip
