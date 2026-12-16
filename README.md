@@ -9,11 +9,17 @@ Androidスマートフォンの通知を、**追加の有料VRオーバーレイ
 - **プライバシーモード**: 通知本文を隠し、アプリ名とタイトルのみを表示する機能を搭載。
 
 ## 使い方
-1. **PCアプリ (`VrcPhoneNotifier.Desktop`)** を起動します。
+
+### Android の場合
+1. **PCアプリ (`VrcPhoneNotifier.exe`)** を起動し、「Android (Wi-Fi / QRコード)」を選択します。
 2. 初回のみ **「FW許可 (Port 5055)」** ボタンを押してWindowsファイアウォールの受信を許可してください。
-3. **Androidアプリ (`VrcPhoneNotifier.Android`)** をインストールして起動し、**「📷 QRコードを読み取る」** でPC画面のQRコードをスキャンします。
+3. **Androidアプリ (`VrcPhoneNotifier.apk`)** をインストールして起動し、**「📷 QRコードを読み取る」** でPC画面のQRコードをスキャンします。
 4. Androidアプリで **「🔔 通知アクセス権限を開く」** から `VRC Phone Notifier` の権限をオンにします。
-5. SteamVRとVRChatを起動した状態でスマホに通知が届くと、VR空間の視界右下に通知が表示されます。
+
+### iOS (iPhone) の場合
+1. Windows 11 標準の **「スマートフォン連携」アプリ** を開き、「iPhone」を選択してQRコードでペアリングします（※Windowsの通常のBluetooth設定だけではBLE ANCSとして認識されないため、必ず「スマートフォン連携」経由で接続してください）。
+2. iPhoneの **「設定 > Bluetooth > PC名の(i)」** から **「システム通知を共有」** をオンにします。
+3. **PCアプリ (`VrcPhoneNotifier.exe`)** を起動し、「iPhone / iOS (Bluetooth ANCS)」を選択すると自動で通知を受信します。
 
 ## セキュリティについて
 本ソフトウェアのソースコードはすべて公開されており、外部への通信・データ収集は一切行いません。

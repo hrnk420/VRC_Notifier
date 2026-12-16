@@ -6,11 +6,18 @@ public enum NotificationDisplayMode
     XSOverlay
 }
 
+public enum TargetDeviceType
+{
+    Android,
+    iOS
+}
+
 /// <summary>
 /// アプリケーションの設定モデル。
 /// </summary>
 public class AppSettings
 {
+    public TargetDeviceType DeviceType { get; set; } = TargetDeviceType.Android;
     public NotificationDisplayMode DisplayMode { get; set; } = NotificationDisplayMode.BuiltInOverlay;
     public int ListenPort { get; set; } = 5055;
     public string AuthToken { get; set; } = Guid.NewGuid().ToString("N")[..12];

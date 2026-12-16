@@ -5,7 +5,7 @@ VRChatをプレイ中、「スマホに届いたLINEやDiscordの通知を、HMD
 
 ## ✨ このツールの特徴
 - **iOS (iPhone) / Android 両方対応！**
-  - **iPhone (iOS)**: PCとBluetoothペアリングし、iPhoneの「システム通知を共有」をオンにするだけで、アプリ不要で通知をVR内に表示できます（Bluetooth ANCS対応）。
+  - **iPhone (iOS)**: Windows 11標準の「スマートフォン連携」アプリでiPhoneとペアリングし、iPhoneの「システム通知を共有」をオンにするだけで、アプリ不要で通知をVR内に表示できます（Bluetooth ANCS対応）。
   - **Android**: 専用アプリでPCのQRコードを読み取るだけで、Wi-Fi経由で通知をVR内に表示できます。
 
 - **追加の有料ソフト不要！これ単体で動作**

@@ -32,6 +32,14 @@ public partial class MainWindow : Window
 
     private void ApplySettingsToUi()
     {
+        if (_settings.DeviceType == TargetDeviceType.iOS)
+        {
+            IosRadio.IsChecked = true;
+        }
+        else
+        {
+            AndroidRadio.IsChecked = true;
+        }
         PrivacyModeCheckBox.IsChecked = _settings.PrivacyMode;
         TimeoutSlider.Value = _settings.NotificationTimeout;
         TimeoutLabel.Text = $"{(int)_settings.NotificationTimeout}秒";
@@ -49,11 +57,11 @@ public partial class MainWindow : Window
     {
         _receiver.LogMessage += msg => Dispatcher.Invoke(() => AddLog(msg));
         _receiver.NotificationReceived += payload => _ = HandleNotificationAsync(payload);
-        _receiver.Start(_settings.ListenPort, _settings.AuthToken, _settings.EncryptionKey);
 
         _iosReceiver.LogMessage += msg => Dispatcher.Invoke(() => AddLog(msg));
         _iosReceiver.NotificationReceived += payload => _ = HandleNotificationAsync(payload);
-        _iosReceiver.Start();
+
+        ApplyDeviceMode();
     }
 
     private async Task HandleNotificationAsync(NotificationPayload payload)
@@ -133,6 +141,38 @@ public partial class MainWindow : Window
         {
             LogListBox.Items.RemoveAt(LogListBox.Items.Count - 1);
         }
+    }
+
+    private void ApplyDeviceMode()
+    {
+        if (_settings.DeviceType == TargetDeviceType.iOS)
+        {
+            AndroidPanel.Visibility = Visibility.Collapsed;
+            IosPanel.Visibility = Visibility.Visible;
+            _receiver.Stop();
+            _iosReceiver.Start();
+        }
+        else
+        {
+            AndroidPanel.Visibility = Visibility.Visible;
+            IosPanel.Visibility = Visibility.Collapsed;
+            _iosReceiver.Stop();
+            _receiver.Start(_settings.ListenPort, _settings.AuthToken, _settings.EncryptionKey);
+        }
+    }
+
+    private void DeviceType_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_settings is null || AndroidPanel is null || IosPanel is null) return;
+        _settings.DeviceType = IosRadio.IsChecked == true ? TargetDeviceType.iOS : TargetDeviceType.Android;
+        SettingsService.Save(_settings);
+        ApplyDeviceMode();
+    }
+
+    private async void RescanIosButton_Click(object sender, RoutedEventArgs e)
+    {
+        AddLog("iPhone (Bluetooth ANCS) を再検索しています...");
+        await _iosReceiver.RescanNowAsync();
     }
 
     private void DisplayModeComboBox_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)

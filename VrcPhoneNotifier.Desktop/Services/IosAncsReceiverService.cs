@@ -38,6 +38,8 @@ public class IosAncsReceiverService : IDisposable
         _ = Task.Run(() => ConnectLoopAsync(_cts.Token));
     }
 
+    public Task RescanNowAsync() => TryConnectToPairedIphoneAsync();
+
     public void Stop()
     {
         _cts?.Cancel();
@@ -69,52 +71,78 @@ public class IosAncsReceiverService : IDisposable
     {
         try
         {
+            // 1. ANCSサービスUUIDを持つGATTデバイスを直接検索
+            var ancsSelector = GattDeviceService.GetDeviceSelectorFromUuid(AncsServiceUuid);
+            var ancsServices = await DeviceInformation.FindAllAsync(ancsSelector);
+            LogMessage?.Invoke($"[ANCS検索] 直接一致: {ancsServices.Count}件");
+            foreach (var svcInfo in ancsServices)
+            {
+                var service = await GattDeviceService.FromIdAsync(svcInfo.Id);
+                if (service is null) continue;
+
+                if (await SubscribeServiceAsync(service, svcInfo.Name))
+                {
+                    return;
+                }
+            }
+
+            // 2. フォールバック: ペアリング済みBLEデバイスから検索
             var selector = BluetoothLEDevice.GetDeviceSelectorFromPairingState(true);
             var devices = await DeviceInformation.FindAllAsync(selector);
+            LogMessage?.Invoke($"[ANCS検索] ペアリング済みBLE: {devices.Count}件");
             foreach (var info in devices)
             {
                 var ble = await BluetoothLEDevice.FromIdAsync(info.Id);
                 if (ble is null) continue;
 
                 var gattResult = await ble.GetGattServicesForUuidAsync(AncsServiceUuid, BluetoothCacheMode.Uncached);
+                LogMessage?.Invoke($"[ANCS検索] {ble.Name}: Status={gattResult.Status}, Services={gattResult.Services.Count}");
                 if (gattResult.Status != GattCommunicationStatus.Success || gattResult.Services.Count == 0)
                 {
                     ble.Dispose();
                     continue;
                 }
 
-                var service = gattResult.Services[0];
-                var nsRes = await service.GetCharacteristicsForUuidAsync(NotificationSourceUuid);
-                var cpRes = await service.GetCharacteristicsForUuidAsync(ControlPointUuid);
-                var dsRes = await service.GetCharacteristicsForUuidAsync(DataSourceUuid);
-
-                if (nsRes.Characteristics.Count == 0 || cpRes.Characteristics.Count == 0 || dsRes.Characteristics.Count == 0)
-                {
-                    ble.Dispose();
-                    continue;
-                }
-
                 _device = ble;
-                _notificationSource = nsRes.Characteristics[0];
-                _controlPoint = cpRes.Characteristics[0];
-                _dataSource = dsRes.Characteristics[0];
-
-                _dataSource.ValueChanged += OnDataSourceValueChanged;
-                await _dataSource.WriteClientCharacteristicConfigurationDescriptorAsync(
-                    GattClientCharacteristicConfigurationDescriptorValue.Notify);
-
-                _notificationSource.ValueChanged += OnNotificationSourceValueChanged;
-                await _notificationSource.WriteClientCharacteristicConfigurationDescriptorAsync(
-                    GattClientCharacteristicConfigurationDescriptorValue.Notify);
-
-                LogMessage?.Invoke($"iOS ANCS 接続完了: {ble.Name}");
-                return;
+                if (await SubscribeServiceAsync(gattResult.Services[0], ble.Name))
+                {
+                    return;
+                }
+                ble.Dispose();
+                _device = null;
             }
         }
         catch (Exception ex)
         {
             LogMessage?.Invoke($"iOS ANCS 接続待機中: {ex.Message}");
         }
+    }
+
+    private async Task<bool> SubscribeServiceAsync(GattDeviceService service, string deviceName)
+    {
+        var nsRes = await service.GetCharacteristicsForUuidAsync(NotificationSourceUuid);
+        var cpRes = await service.GetCharacteristicsForUuidAsync(ControlPointUuid);
+        var dsRes = await service.GetCharacteristicsForUuidAsync(DataSourceUuid);
+
+        if (nsRes.Characteristics.Count == 0 || cpRes.Characteristics.Count == 0 || dsRes.Characteristics.Count == 0)
+        {
+            return false;
+        }
+
+        _notificationSource = nsRes.Characteristics[0];
+        _controlPoint = cpRes.Characteristics[0];
+        _dataSource = dsRes.Characteristics[0];
+
+        _dataSource.ValueChanged += OnDataSourceValueChanged;
+        await _dataSource.WriteClientCharacteristicConfigurationDescriptorAsync(
+            GattClientCharacteristicConfigurationDescriptorValue.Notify);
+
+        _notificationSource.ValueChanged += OnNotificationSourceValueChanged;
+        await _notificationSource.WriteClientCharacteristicConfigurationDescriptorAsync(
+            GattClientCharacteristicConfigurationDescriptorValue.Notify);
+
+        LogMessage?.Invoke($"iOS ANCS 接続完了: {deviceName}");
+        return true;
     }
 
     private async void OnNotificationSourceValueChanged(GattCharacteristic sender, GattValueChangedEventArgs args)
